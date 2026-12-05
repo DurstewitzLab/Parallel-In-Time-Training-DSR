@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Results and outputs
+results/
+outputs/
+*.eqx
+
+# Hydra
+.hydra/
+
+# data
+/data/
+
+# local scratch (prefer over system /tmp for project runs)
+tmp/
+
+# dev
+dev/
+
+# user configs
+user_configs/
+
+# venv
+.venv/

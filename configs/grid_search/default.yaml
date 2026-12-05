@@ -1,0 +1,29 @@
+# @package grid_search
+#
+# Settings for grid_search.py. Every combination of params is trained
+# num_runs_per_config times, each in its own process. This is a template:
+# define params (and devices) in your own config, see README section 2.2.
+
+# grid_search.py exits without training when false.
+enabled: true
+# Independent runs (different seeds) per parameter combination.
+num_runs_per_config: 2
+# Number of parallel workers when device_assignments is empty; they all use
+# `device`. Not used for distributed DEER (one job at a time on all devices).
+num_workers: 4
+
+# Devices for the parallel workers (same format as device, one worker per
+# entry). Each worker takes the next queued run when its run finishes.
+device_assignments: []
+
+# Settings to search, as <dotted config key>: {label, values}. label is used in
+# the run folder name (<label><value>); value_ids (optional, one per value)
+# replaces the values in the folder name, e.g. for lists. Example:
+#   params:
+#     training.gtf.alpha: {label: "a", values: [0.05, 0.1]}
+params: {}
+
+# Keys in a group are varied together (i-th value of each) instead of forming
+# all combinations; all must have the same number of values. A flat list is
+# one group; use a list of lists for several groups.
+coupled_groups: []

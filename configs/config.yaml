@@ -1,0 +1,273 @@
+# @package _global_
+#
+# Default settings for train.py and grid_search.py.
+# Every setting the code reads is listed here with its default. Settings for
+# grid search are in configs/grid_search/default.yaml.
+
+defaults:
+  - grid_search: default
+  - _self_
+
+# Base random seed. null draws one from OS entropy. Each run's seed is derived
+# from this value, a hash of the config, and the run index in a grid search.
+seed: null
+
+# Name of the run. train.py saves to <output_dir>/<run_id>; grid search saves
+# to results/grid_search/<run_id>.
+# null generates "<timestamp>_<config hash>_seed<seed>".
+run_id: null
+
+# Device: a GPU index (0), a MIG instance ("5:1" = instance 1 on GPU 5), or cpu.
+# A list of at least two GPUs ([0, 1, 2, 3]) splits each sequence across GPUs;
+# requires training.method=gtf_deer and training.deer.scan_backend=distributed.
+device: 0
+
+# Train in float64 instead of float32.
+use_float64: False
+
+# Parent folder for train.py runs. Grid searches ignore it and write to
+# results/grid_search/<run_id>.
+output_dir: results/runs
+
+checkpoint:
+  # Save model + optimizer state every k training steps.
+  save_every: 1000
+  # Keep only the k most recent periodic checkpoints; 0 keeps all.
+  keep_last_n: 5
+  # Save a checkpoint after the last training step.
+  save_final: true
+  # Save best_model.eqx whenever all best_metrics improve at an evaluation.
+  save_best: false
+  # Metrics tracked by save_best; null uses all training.metrics.
+  best_metrics: null
+  # Whether lower ("min") or higher ("max") metric values are better.
+  best_metrics_mode: "min"
+
+logging:
+  # Log training scalars every k steps. Divergence (loss > 100 or non-finite)
+  # and training.abort are checked on these steps.
+  log_every: 10
+  # Log the mean number of DEER Newton iterations (gtf_deer only). Required by
+  # save_newton_iters.
+  log_newton_iters: false
+  # Log the reconstruction loss and each regularization term separately.
+  log_loss_terms: false
+  # Log the global gradient norm (before clipping). Required by save_grad_norm.
+  log_grad_norm: true
+  # Save the logged gradient norms to grad_norm_log.npy.
+  save_grad_norm: false
+  # Save the logged Newton iterations to newton_iters_log.npy.
+  save_newton_iters: false
+  # Save the logged training loss to loss_log.npy.
+  save_loss: false
+
+model:
+  # --- Nonlinear models (training.method = gtf | gtf_deer) ---
+  # Model: shPLRNN | shPLRNNLowRank. The observation model is always linear
+  # (LinearObs, x = Bz).
+  name: null
+  # Latent dimension M.
+  latent_dim: null
+  # Hidden dimension L of the shPLRNN.
+  hidden_dim: null
+  # Rank of the hidden-to-latent weights W2 (shPLRNNLowRank only; 1..min(M, L)).
+  w2_rank: null
+  # Dimension K of external inputs (must match data.externals_path).
+  externals_dim: 0
+  # Parametrize the diagonal recurrence as tanh(A), keeping it in (-1, 1).
+  use_tanh_A: false
+  initialization:
+    # "uniform": random weights. "slow_init": recurrence starts at target_A
+    # with small feedforward weights, and B starts as [I | 0] when M >= N.
+    type: "uniform"
+    # slow_init only: initial recurrence. A scalar, a [fiber, base] pair, or
+    # one value per latent unit.
+    target_A: 0.9999
+    # slow_init only: number of "base" units (the last base_dim latent units),
+    # which get the second value of a [fiber, base] target_A. null = 0.
+    base_dim: null
+
+  # --- Linear recurrence + nonlinear readout (training.method = ssm_parallel) ---
+  recurrent:
+    # DiagonalLinearRecurrence | FullLinearRecurrence |
+    # GainNormalizedDiagonalLinearRecurrence
+    name: "DiagonalLinearRecurrence"
+    # Latent dimension M.
+    latent_dim: 10
+    # Dimension K of external inputs (must match data.externals_path).
+    externals_dim: 0
+    # Parametrize the recurrence as tanh(A) (elementwise).
+    use_tanh_A: false
+    # Initial recurrence: diagonal values, or the spectral radius of the full
+    # matrix for FullLinearRecurrence.
+    target_A: 0.99
+    # FullLinearRecurrence only: std of the random off-diagonal perturbation of
+    # the identity at initialization.
+    perturbation_scale: 0.01
+
+  obs:
+    # Readout from latent states to observations; only shPLRNNObs is supported.
+    name: "shPLRNNObs"
+    # Hidden dimension of the readout.
+    hidden_dim: 128
+
+training:
+  # gtf_deer: GTF, parallel in time with DEER (nonlinear models).
+  # gtf: GTF with a sequential scan (nonlinear models).
+  # ssm_parallel: linear recurrence with a parallel scan (model.recurrent/obs).
+  method: "ssm_parallel"
+
+  # Initial learning rate of the RAdam optimizer.
+  learning_rate: 5e-4
+  # Number of training windows per step.
+  batch_size: 4
+  # Length of each training window, excluding warm-up steps.
+  sequence_length: 1000
+  # Number of training steps.
+  num_steps: 25000
+  # Clip gradients to this global norm; null disables clipping.
+  grad_clip_norm: null
+  # Measure the time of every training step (incl. the parameter update);
+  # saves step_times.npy. The logged mean/variance leave out the first,
+  # compiling step.
+  measure_step_time: false
+  # Measure the total training time; saves training_wall_clock_time_sec.npy.
+  measure_wall_clock_time: false
+  # Reconstruction loss on observations: "mse" | "mae".
+  recon_loss: "mse"
+
+  # Learning-rate schedule.
+  scheduler:
+    # "cosine": cosine decay from learning_rate to end_lr over the first
+    # decay_fraction of training, then constant. null: constant learning rate.
+    type: null
+    end_lr: 1e-5
+    decay_fraction: 0.9
+
+  # Stop a train.py or grid_search run when the mean number of DEER Newton
+  # iterations on a logging step exceeds max_newton_iters (gtf_deer only).
+  # Checked only after warmup_steps training steps.
+  abort:
+    enabled: false
+    max_newton_iters: null
+    warmup_steps: 0
+
+  # Metrics computed at each evaluation:
+  # state_space_divergence_gmm | state_space_divergence_gmm_with_delays.
+  metrics: ["state_space_divergence_gmm"]
+  # Keyword arguments per metric, e.g.
+  #   state_space_divergence_gmm_with_delays: {m: 3, tau: 10}
+  # Both metrics accept method ("variational" | "monte-carlo"), mc_num_samples,
+  # batch_size and cov_scaling ("silverman" | "scott" | float); the delay
+  # variant also requires m (embedding dimension) and tau (delay).
+  metric_kwargs: {}
+  # Evaluate every k training steps; null disables evaluation.
+  eval_every: 2500
+  # ssm_parallel only: number of initial steps of each window that are not
+  # included in the loss, also used during evaluation.
+  warmup_steps: 500
+  # gtf/gtf_deer only: warm-up steps before generating during evaluation;
+  # 0 uses training.gtf.warmup_steps.
+  eval_warmup_steps: 0
+
+  # Forecast RMSE at each evaluation: windows of eval data, each forecast
+  # forecast_horizon steps after a warm-up. null disables it.
+  forecast_metrics:
+    forecast_horizon: 200
+    n_windows: 10
+
+  # gtf_deer only: log the singular-value spectra of Jacobian products along
+  # the eval trajectory at each evaluation.
+  jacobian_spectrum:
+    enabled: false
+    # Use only the first max_length steps of the eval trajectory; null = all.
+    max_length: null
+
+  # Generalized teacher forcing (gtf and gtf_deer).
+  gtf:
+    # Forcing strength in [0, 1]: fixed when adaptive_alpha is false,
+    # initial value otherwise.
+    alpha: 0.15
+    # Estimate alpha during training from Jacobians of the model.
+    adaptive_alpha: false
+    # batch_maximum | product_upper_bound | arithmetic_mean | constant
+    alpha_estimation_method: "product_upper_bound"
+    # fully_forced: probe with alpha=1; forcing_targets: use projected observations.
+    alpha_estimation_source: "fully_forced"
+    # Target used by constant mode; null falls back to alpha.
+    alpha_target: null
+    # Re-estimate every k training steps.
+    alpha_update_every: 5
+    # Lower estimates decay by EMA; higher estimates take effect immediately.
+    alpha_gamma: 0.999
+    # Evaluate every k-th forced state when estimating Jacobian norms.
+    alpha_estimation_subsample: 1
+    # Number of initial steps of each window that are fully forced (alpha=1)
+    # and not included in the loss. Added to sequence_length.
+    warmup_steps: 512
+    # Stop gradients through B and its pseudoinverse in the forcing signal.
+    stop_gradient_obs_forcing: false
+    # Keep LinearObs.B fixed at its initialization (identity under slow_init).
+    freeze_obs_B: false
+
+  # DEER solver (gtf_deer only).
+  deer:
+    # Start Newton iterations from the observations projected into latent space
+    # (otherwise from zeros).
+    targets_as_init: true
+    # Use the model's analytic Jacobians instead of automatic differentiation.
+    use_custom_jacobian: false
+    # Use diagonal Jacobians (quasi-Newton) instead of full Jacobians.
+    quasi: false
+    # "local" uses one flat scan; "distributed" shards time across the
+    # configured devices.
+    scan_backend: "local"
+    # When true, freeze the converged prefix each Newton iteration
+    # (states that are exact given their exact predecessor), which
+    # guarantees at most T iterations (O(T log T) depth).
+    freeze_prefix: false
+    # Newton convergence tolerance (stopping + freeze residual test).
+    # null = dtype default (1e-4 float32, 1e-7 float64).
+    tol: null
+    # When true, keep a full-trajectory latent buffer and use each training
+    # window's slice as Newton yinit_guess (overrides targets_as_init).
+    latent_warmstart: false
+
+  # Regularization (all methods): list of {type, lambda, ...}.
+  # Penalty is the generic p-norm: mean(|x|**p). Default p=2.0 (L2); set
+  # p: 1.0 for L1. Non-integer p is supported.
+  # Types:
+  #   - MAR (lambda, reg_units, p=2.0, reg_h2=true,
+  #          init_scale=true, min_variance=1e-12): manifold attractor
+  #          regularization on the last reg_units latent units (all if 0):
+  #          pushes their recurrence toward identity and penalizes their
+  #          coupling weights (shPLRNN: W2 rows, W1 columns; SSM: U rows),
+  #          C rows and, with reg_h2, h2. init_scale normalizes the W1/W2
+  #          terms by the uniform-init variance 1/(3 fan_in), with fan_in = L
+  #          for W2 and reg_units for W1. Auto-dispatches over shPLRNN / SSM.
+  #   - U / h (lambda, p=2.0): single-tensor p-norm penalty on
+  #          recurrent.U / recurrent.h.
+  #   - param (target, lambda, p=2.0): p-norm penalty on any parameter given
+  #          by its path, e.g. target: "obs.W1".
+  #   - B (lambda, p=2.0, reg_units=0): p-norm penalty on obs.B; when
+  #          reg_units > 0, only the last reg_units latent columns.
+  #   - B_cond (lambda): pushes the singular values of obs.B toward 1.
+  #   - LatentEnergy (lambda, reg_units): penalizes the size of the last
+  #          reg_units latent states (the last ceil(M/2) units if 0).
+  regularization: []
+
+data:
+  # Training data (.npy), shape (T, N) or (S, T, N) for S trajectories.
+  path: "data/lorenz-63-dataset.npy"
+  # External inputs aligned with the data, shape (T, K) or (S, T, K); null = none.
+  externals_path: null
+  # Data for evaluation during training; null uses data.path.
+  eval_path: null
+  # External inputs for eval_path; null uses externals_path when evaluating data.path.
+  eval_externals_path: null
+  # Trajectory used for evaluation when the eval data has several.
+  eval_traj_index: 0
+  # Std of Gaussian noise added to each training batch (0 disables it).
+  noise_std: 0.0
+  # Indices of the observed dimensions, e.g. [0]; null uses all.
+  observed_dims: null

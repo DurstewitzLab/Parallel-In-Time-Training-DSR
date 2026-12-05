@@ -1,0 +1,118 @@
+# @package _global_
+
+defaults:
+  - _self_
+
+seed: null
+
+run_id: "neurophysdata"
+
+device: "0"
+use_float64: True
+output_dir: results/runs
+
+checkpoint:
+  save_every: 5000
+  keep_last_n: 0
+  save_best: true
+  best_metrics: [
+      "state_space_divergence_gmm_with_delays"
+    ]
+  best_metrics_mode: "min"
+
+logging:
+  log_every: 25
+  log_newton_iters: true
+  log_loss_terms: true
+  save_newton_iters: false
+
+model:
+  name: shPLRNN
+  latent_dim: 15
+  hidden_dim: 128
+  use_tanh_A: true
+  initialization:
+    type: "slow_init"
+    target_A: 0.99995
+
+training:
+  method: "gtf_deer"
+  recon_loss: "mae"
+  jacobian_spectrum:
+    enabled: true
+    max_length: 100_000
+
+  learning_rate: 5e-5
+  batch_size: 2
+  sequence_length: 40_000
+  num_steps: 150_000
+
+  metrics: ["state_space_divergence_gmm_with_delays"]
+  eval_every: 5000
+  eval_warmup_steps: 10_000
+
+  metric_kwargs:
+    state_space_divergence_gmm_with_delays:
+      m: 5
+      tau: 1634
+      method: "monte-carlo"
+      mc_num_samples: 1_000_000
+      batch_size: 1024
+
+  forecast_metrics:
+    forecast_horizon: 128
+    n_windows: 50
+
+  grad_clip_norm: 5
+
+  gtf:
+    alpha: 0.09
+    warmup_steps: 10_000
+
+  deer:
+    targets_as_init: true
+    use_custom_jacobian: false
+    quasi: False
+    latent_warmstart: true
+    scan_backend: "local"
+
+  regularization:
+    - type: "MAR"
+      lambda: 1e-5
+      reg_units: 0
+    - type: "B"
+      lambda: 1e-5
+      reg_units: 0
+    - type: "B"
+      lambda: 0.1
+      reg_units: 14
+    - type: "MAR"
+      lambda: 0.01
+      reg_units: 14
+    - type: "B_cond"
+      lambda: 1e-5
+    - type: "LatentEnergy"
+      lambda: 1e-5
+      reg_units: 14
+
+  scheduler:
+    type: "cosine"
+    end_lr: 5e-6
+
+  abort:
+    enabled: true
+    max_newton_iters: 50
+    warmup_steps: 1000
+
+grid_search:
+  enabled: true
+  num_runs_per_config: 10
+  num_workers: 1   # not used when device_assignments is set
+  device_assignments: ["0"]    # one worker per entry, e.g. ["0", "1", "2", "3"]
+  params:
+    training.gtf.alpha:
+      label: "a"
+      values: [0.09]
+data:
+  path: "data/neurophysdata-dataset.npy"
+  noise_std: 0.025

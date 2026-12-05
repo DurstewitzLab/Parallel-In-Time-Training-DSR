@@ -1,0 +1,93 @@
+# @package _global_
+
+defaults:
+  - _self_
+
+seed: null
+
+run_id: "Deng_Hines_LSSM"
+
+device: "0"
+use_float64: False
+output_dir: results/runs
+
+checkpoint:
+  save_every: 10_000
+  keep_last_n: 5
+  save_best: true
+  best_metrics: [
+    "state_space_divergence_gmm_with_delays"
+  ]
+  best_metrics_mode: "min"
+
+logging:
+  log_every: 25
+  log_loss_terms: true
+
+model:
+  recurrent:
+    name: DiagonalLinearRecurrence
+    latent_dim: 20
+    use_tanh_A: true
+    target_A: 0.9999
+  obs:
+    name: shPLRNNObs
+    hidden_dim: 128
+
+training:
+  method: "ssm_parallel"
+
+  learning_rate: 5e-4
+  batch_size: 1
+  sequence_length: 32768
+  num_steps: 150_000
+
+  metrics: ["state_space_divergence_gmm_with_delays"]
+  eval_every: 25_000
+  warmup_steps: 16384
+  metric_kwargs:
+    state_space_divergence_gmm_with_delays:
+      method: "monte-carlo"
+      mc_num_samples: 1_000_000
+      batch_size: 2048
+      m: 5
+      tau: 350
+
+  forecast_metrics:
+    forecast_horizon: 128
+    n_windows: 200
+
+  grad_clip_norm: 5
+
+  regularization:
+    #- type: "MAR"
+    #  lambda: 1e-5
+    #  reg_units: 0
+    #- type: "param"
+    #  target: "obs.W1"
+    #  lambda: 1e-5
+    #- type: "param"
+    #  target: "obs.W2"
+    #  lambda: 1e-5
+    #- type: "param"
+    #  target: "obs.h1"
+    #  lambda: 1e-5
+
+  scheduler:
+    type: "cosine"
+    end_lr: 1e-5
+
+grid_search:
+  enabled: true
+  num_runs_per_config: 10
+  num_workers: 1   # not used when device_assignments is set
+  device_assignments: ["0"]    # one worker per entry, e.g. ["0", "1", "2", "3"]
+  params:
+    model.recurrent.latent_dim:
+      label: "latent_dim"
+      values: [20]
+
+data:
+  path: "data/deng-hines-dataset-train.npy"
+  noise_std: 0.0
+  observed_dims: [0]

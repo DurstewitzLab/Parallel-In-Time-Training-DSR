@@ -1,0 +1,85 @@
+# @package _global_
+
+defaults:
+  - _self_
+
+seed: null
+
+run_id: "Fig3B_LSSM"
+
+device: "0"
+use_float64: False
+output_dir: results/runs
+
+checkpoint:
+  save_every: 10_000
+  keep_last_n: 5
+  save_best: true
+  best_metrics: [
+    "state_space_divergence_gmm_with_delays"
+  ]
+  best_metrics_mode: "min"
+
+logging:
+  log_every: 25
+  log_loss_terms: true
+  log_grad_norm: true
+
+model:
+  recurrent:
+    name: DiagonalLinearRecurrence
+    latent_dim: 10
+    use_tanh_A: true
+    target_A: 0.99
+  obs:
+    name: shPLRNNObs
+    hidden_dim: 128
+
+training:
+  method: "ssm_parallel"
+
+  learning_rate: 5e-5
+  batch_size: 1
+  sequence_length: 65536
+  num_steps: 150_000
+
+  metrics: ["state_space_divergence_gmm_with_delays"]
+  eval_every: 10_000
+  warmup_steps: 16384
+
+  metric_kwargs:
+    state_space_divergence_gmm_with_delays:
+      method: "monte-carlo"
+      mc_num_samples: 1_000_000
+      batch_size: 2048
+      m: 3
+      tau: 4096
+
+  forecast_metrics:
+    forecast_horizon: 128
+    n_windows: 100
+
+  grad_clip_norm: null
+
+  regularization:
+    - type: "MAR"
+      lambda: 1.0
+      reg_units: 4
+
+  scheduler:
+    type: "cosine"
+    end_lr: 1e-6
+
+grid_search:
+  enabled: true
+  num_runs_per_config: 20
+  num_workers: 1   # not used when device_assignments is set
+  device_assignments: ["0"]    # one worker per entry, e.g. ["0", "1", "2", "3"]
+  params:
+    training.regularization.0.lambda:
+      label: "l"
+      values: [0.0, 1.0]
+
+data:
+  path: "data/Lorenz-96-dataset-train.npy"
+  noise_std: 0.0
