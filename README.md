@@ -283,3 +283,9 @@ If you find the repository and/or paper helpful for your own research, please ci
 
 ## Funding
 This work was supported by individual grants Du 354/14-1 (project no. 437610067, within FOR-5159) and Du 354/15-1 (project no. 502196519) from the German Research Foundation (DFG). 
+
+## License
+
+This project is licensed under the [Apache License 2.0](LICENSE), with the following exception:
+
+- [`src/solvers/deer.py`](src/solvers/deer.py) is adapted from [DEER](https://github.com/machine-discovery/deer) (Copyright (c) 2023, Machine Discovery Ltd) and [ELK](https://github.com/lindermanlab/elk) (Copyright (c) 2024, Linderman Lab), both licensed under the BSD 3-Clause License. Their license texts are in [`licenses/`](licenses/).

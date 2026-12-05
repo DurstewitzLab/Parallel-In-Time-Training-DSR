@@ -1,12 +1,15 @@
 """ deer.py
-Code adapted from the original DEER codebase by Lim et al. (2024): https://github.com/machine-discovery/deer 
-Based on commit: 17b0b625d3413cb3251418980fb78916e5dacfaa (1/18/24) 
-Copyright (c) 2023, Machine Discovery Ltd 
-Licensed under the BSD 3-Clause License (see LICENSE file for details).
+Code adapted from the original DEER codebase by Lim et al. (2024): https://github.com/machine-discovery/deer
+Based on commit: 17b0b625d3413cb3251418980fb78916e5dacfaa (1/18/24)
+Copyright (c) 2023, Machine Discovery Ltd
+Licensed under the BSD 3-Clause License (see licenses/BSD-3-Clause-DEER.txt).
 
-Modifications for benchmarking and quasi-DEER by Xavier Gonzalez (2024).
+Modifications for benchmarking and quasi-DEER by Xavier Gonzalez (2024): https://github.com/lindermanlab/elk
+Copyright (c) 2024, Linderman Lab
+Licensed under the BSD 3-Clause License (see licenses/BSD-3-Clause-ELK.txt).
 
-Further adapted by Florian Hess (2026) for usage in GTF-DEER."""
+Further adapted by Florian Hess (2026) for usage in GTF-DEER.
+These modifications are licensed under the Apache License 2.0 (see LICENSE)."""
 
 from functools import partial
 from typing import Any, Callable, Optional
