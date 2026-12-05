@@ -1,8 +1,8 @@
 # **Parallel-in-Time Training of Recurrent Neural Networks for Dynamical Systems Reconstruction [NeurIPS 2026 Spotlight]**
 
-arXiv: https://arxiv.org/abs/2605.12683\
-OpenReview: https://openreview.net/forum?id=uhe6KW6jyO#discussion\
-NeurIPS: https://neurips.cc/virtual/2026/loc/sydney/poster/148849
+arXiv: <https://arxiv.org/abs/2605.12683>\
+OpenReview: <https://openreview.net/forum?id=uhe6KW6jyO#discussion>\
+NeurIPS: <https://neurips.cc/virtual/2026/loc/sydney/poster/148849>
 
 ## 1 Setup and usage
 
