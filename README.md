@@ -1,7 +1,7 @@
 # **Parallel-in-Time Training of Recurrent Neural Networks for Dynamical Systems Reconstruction [NeurIPS 2026 Spotlight]**
 
-arXiv: https://arxiv.org/abs/2605.12683
-OpenReview: https://openreview.net/forum?id=uhe6KW6jyO#discussion
+arXiv: https://arxiv.org/abs/2605.12683\
+OpenReview: https://openreview.net/forum?id=uhe6KW6jyO#discussion\
 NeurIPS: https://neurips.cc/virtual/2026/loc/sydney/poster/148849
 
 ## 1 Setup and usage
@@ -21,7 +21,7 @@ By default, this installs JAX with CUDA 13 support.
 The datasets used in the paper (see 2.6) are not tracked by this repository. To download them into the folder `data`, run
 
 ```bash
-curl -fL -o data.zip https://github.com/flo-he/Time-Parallel-DSR/releases/download/data-v1/data.zip
+curl -fL -o data.zip https://github.com/DurstewitzLab/Parallel-In-Time-Training-DSR/releases/download/data-v1/data.zip
 unzip data.zip && rm data.zip
 ```
 
